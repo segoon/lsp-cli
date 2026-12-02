@@ -14,3 +14,4 @@ pairs:
         - list-symbols
         - list-functions
         - definition
+        - references

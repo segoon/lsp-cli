@@ -423,7 +423,7 @@ it is unavailable.
 | `jsonnet_ls` | `jsonnet` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | N/A |
 | `jsonnet_ls` | `libsonnet` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | N/A |
 | `julials` | `julia` | ✓ | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A |
-| `just` | `just` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | N/A |
+| `just` | `just` | ✓ | ✓ | N/A | ✓ | ✓ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✗ | ✗ | ✗ | N/A |
 | `kakehashi` | `lua` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | N/A |
 | `kakehashi` | `markdown` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | N/A |
 | `kakehashi` | `python` | ✓ | ✓ | N/A | ✓ | ✗ | ✓ | ✓ | ✓ | ✗ | ✗ | ✓ | ✓ | ✓ | ✓ | N/A |

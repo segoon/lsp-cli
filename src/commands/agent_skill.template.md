@@ -68,6 +68,9 @@ assertion starting at the cursor's first character. A mismatch is an error.
 Coordinates count Unicode characters (scalar values), starting at one; tabs count
 as one character. Position queries infer their workspace from the file.
 
+Name searches use the server's workspace index by default. It may omit local symbols
+or truncate results. Use `--open-all` when you need to search individual files.
+- `--open-all`: {OPT/OPEN_ALL}
 - `--at FILE:LINE:COLUMN`: {OPT/AT}
 
 ### `definition`

@@ -8,14 +8,17 @@ use super::{
 };
 use crate::config::ConfigStore;
 use crate::error::Result;
-use crate::lsp::{
-    LspClient, SourceCache, SymbolMatch, document_symbol_supported, ensure_workspace_symbol_support,
-};
+use crate::lsp::{LspClient, SourceCache, SymbolMatch, document_symbol_supported};
 use crate::lsp::{
     ensure_call_hierarchy_support, location_matches_from_response,
     location_matches_from_response_with_full_content, prepare_call_hierarchy_response,
 };
 use std::path::Path;
+
+pub(super) enum AnchorSource {
+    Position(super::navigation::QueryAnchor),
+    Discover(crate::navigation::SymbolDiscovery),
+}
 
 #[derive(Clone, Copy)]
 pub(super) struct LocationQueryContext<'a> {
@@ -24,7 +27,7 @@ pub(super) struct LocationQueryContext<'a> {
     pub(super) name: &'a str,
     pub(super) kind: LocationQueryKind,
     pub(super) include_full_content: bool,
-    pub(super) position: Option<&'a super::navigation::QueryAnchor>,
+    pub(super) source: &'a AnchorSource,
 }
 
 pub(super) fn collect_location_matches(
@@ -45,7 +48,7 @@ pub(super) fn collect_location_matches(
             name: context.name,
             function_only: false,
         },
-        context.position,
+        context.source,
     )?;
     let mut source_cache = SourceCache::default();
     let mut matches = Vec::new();
@@ -94,7 +97,7 @@ pub(super) struct CallHierarchyQueryContext<'a> {
     pub(super) directory: &'a Path,
     pub(super) name: &'a str,
     pub(super) direction: CallHierarchyDirection,
-    pub(super) position: Option<&'a super::navigation::QueryAnchor>,
+    pub(super) source: &'a AnchorSource,
 }
 
 pub(super) fn collect_call_hierarchy_matches(
@@ -115,7 +118,7 @@ pub(super) fn collect_call_hierarchy_matches(
             name: context.name,
             function_only: true,
         },
-        context.position,
+        context.source,
     )?;
     let mut source_cache = SourceCache::default();
     let mut matches = Vec::new();
@@ -154,14 +157,14 @@ fn resolve_anchors(
     client: &mut LspClient,
     config: &ConfigStore,
     request: NamedAnchorRequest<'_>,
-    position: Option<&super::navigation::QueryAnchor>,
+    source: &AnchorSource,
 ) -> Result<Vec<super::navigation::QueryAnchor>> {
-    if let Some(position) = position {
-        return Ok(vec![position.clone()]);
-    }
-    ensure_workspace_symbol_support(initialize)?;
+    let discovery = match source {
+        AnchorSource::Position(position) => return Ok(vec![position.clone()]),
+        AnchorSource::Discover(discovery) => *discovery,
+    };
     Ok(
-        select_named_anchors(workspace, initialize, client, config, request)?
+        select_named_anchors(workspace, initialize, client, config, request, discovery)?
             .into_iter()
             .map(super::navigation::QueryAnchor::from)
             .collect(),

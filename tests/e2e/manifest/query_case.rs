@@ -72,13 +72,13 @@ pub(super) fn select_query<'a>(
     callable: &'a str,
     overrides: &'a BTreeMap<QueryKind, String>,
 ) -> &'a str {
-    overrides.get(&command).map_or_else(
-        || match command {
-            QueryKind::Grep => symbol,
-            _ => callable,
-        },
-        String::as_str,
-    )
+    if let Some(query) = overrides.get(&command) {
+        query
+    } else if command == QueryKind::Grep {
+        symbol
+    } else {
+        callable
+    }
 }
 
 pub(super) fn select_expected_names<'a>(
@@ -175,10 +175,13 @@ impl QueryKind {
     }
 
     fn accepts_query_override(self) -> bool {
+        self == Self::Grep || self.is_navigation()
+    }
+
+    pub(crate) fn is_navigation(self) -> bool {
         matches!(
             self,
-            Self::Grep
-                | Self::References
+            Self::References
                 | Self::Callers
                 | Self::Callees
                 | Self::Definition

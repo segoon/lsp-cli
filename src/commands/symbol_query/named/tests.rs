@@ -1,20 +1,27 @@
 use super::super::navigation::QueryAnchor;
 use super::{
-    CallHierarchyDirection, CallHierarchyQueryContext, LocationQueryContext, LocationQueryKind,
-    NamedAnchorRequest, PreparedWorkspace, collect_call_hierarchy_matches,
+    AnchorSource, CallHierarchyDirection, CallHierarchyQueryContext, LocationQueryContext,
+    LocationQueryKind, NamedAnchorRequest, PreparedWorkspace, collect_call_hierarchy_matches,
     collect_location_matches, select_named_anchors,
 };
-use crate::config::ConfigStore;
-use crate::config::{CliConfig, FiletypeConfig};
+use crate::config::{CliConfig, ConfigStore, FiletypeConfig};
 use crate::lsp::{LspClient, SymbolMatch, path_to_file_uri};
-use crate::test_support::{
-    TestDir, detection_result, lsp_peer::LspPeer, suggested_language, utf16_position,
-};
+use crate::navigation::SymbolDiscovery;
+use crate::test_support::{TestDir, lsp_peer::LspPeer, suggested_language, utf16_position};
 use lsp_types::SymbolKind;
 use serde_json::{Value, json};
 use std::collections::BTreeSet;
 use std::num::NonZeroUsize;
 use std::time::Duration;
+
+mod discovery;
+
+fn source(position: Option<&QueryAnchor>) -> AnchorSource {
+    match position {
+        Some(position) => AnchorSource::Position(position.clone()),
+        None => AnchorSource::Discover(SymbolDiscovery::OpenAll),
+    }
+}
 
 struct Fixture {
     dir: TestDir,
@@ -29,16 +36,6 @@ impl Fixture {
         for file in ["a.lua", "b.lua", "c.lua"] {
             dir.write_file(file, "local note = 'привет 😀'; local target = 1\n");
         }
-        let workspace = PreparedWorkspace {
-            document_languages: crate::config::DocumentLanguages::default(),
-            detection: detection_result(&["lua"], &[]),
-            server: suggested_language("fake", "fake", "fake", "lua"),
-            allowed_filetypes: BTreeSet::from(["lua".into()]),
-            root_uri: path_to_file_uri(dir.path()).expect("uri"),
-            workspace_name: "test".into(),
-            daemon_socket_path: None,
-            daemon_socket_error: None,
-        };
         let config = ConfigStore {
             filetypes: vec![FiletypeConfig {
                 language_id: None,
@@ -51,6 +48,17 @@ impl Fixture {
                 max_requests_in_flight: NonZeroUsize::new(limit),
                 ..Default::default()
             },
+        };
+        let workspace = PreparedWorkspace {
+            document_languages: crate::config::DocumentLanguages::default(),
+            detection: crate::detect::detect_workspace(dir.path(), &config.filetypes)
+                .expect("detect workspace"),
+            server: suggested_language("fake", "fake", "fake", "lua"),
+            allowed_filetypes: BTreeSet::from(["lua".into()]),
+            root_uri: path_to_file_uri(dir.path()).expect("uri"),
+            workspace_name: "test".into(),
+            daemon_socket_path: None,
+            daemon_socket_error: None,
         };
         let initialize = crate::lsp::InitializeResponse::from_raw_value(json!({"capabilities": {
             "workspaceSymbolProvider":true, "documentSymbolProvider":true,
@@ -92,7 +100,7 @@ impl Fixture {
                 name: "target",
                 kind,
                 include_full_content: full,
-                position,
+                source: &source(position),
             },
         )
     }
@@ -112,7 +120,7 @@ impl Fixture {
                 directory: self.dir.path(),
                 name: "target",
                 direction,
-                position,
+                source: &source(position),
             },
         )
     }
@@ -157,6 +165,10 @@ fn serve_symbols(peer: &mut LspPeer, limit: usize, matching: bool) {
 
 fn serve_fallback(peer: &mut LspPeer, uri: &str) {
     serve_symbols(peer, 20, false);
+    serve_index(peer, uri);
+}
+
+fn serve_index(peer: &mut LspPeer, uri: &str) {
     let request = peer.read();
     assert_eq!(request["method"], "workspace/symbol");
     peer.reply(
@@ -255,36 +267,6 @@ fn call_hierarchy_queries_filter_non_functions() {
         client.shutdown().expect("shutdown");
         server.join().expect("server finishes");
     }
-}
-
-#[test]
-fn falls_back_to_workspace_symbols_when_no_document_name_matches() {
-    let fixture = Fixture::new(20);
-    let anchor = SymbolMatch {
-        name: Some("target".into()),
-        kind: Some(SymbolKind::FUNCTION),
-        path: fixture.dir.path().join("a.lua"),
-        position: utf16_position(0, 32),
-        line_content: "local note = 'привет 😀'; local target = 1".into(),
-        full_content: None,
-    };
-    let anchor_uri = path_to_file_uri(&fixture.dir.path().join("a.lua")).expect("uri");
-    let (mut client, server) =
-        LspPeer::spawn_lua(&fixture.dir, Duration::from_secs(3), move |peer| {
-            serve_fallback(peer, &anchor_uri);
-            peer.finish();
-        });
-    let matches = select_named_anchors(
-        &fixture.workspace,
-        &fixture.initialize,
-        &mut client,
-        &fixture.config,
-        fixture.request(false),
-    )
-    .expect("fallback");
-    assert_eq!(matches, vec![anchor]);
-    client.shutdown().expect("shutdown");
-    server.join().expect("server finishes");
 }
 
 impl Fixture {

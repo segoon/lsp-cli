@@ -504,15 +504,16 @@ See [OmniSharp notes](gotchas/dotnet.md#omnisharp).
   identical reference matches. Traces showed zero diagnostic notifications in the disabled
   case. This is a server-specific experimental control, not a recommendation to silently
   disable diagnostics for normal commands or shared sessions.
-- In a September 2026 investigation against `parley.nvim`, `workspace/symbol` returned null for
-  the local function `normalize_timestamp`, while `textDocument/documentSymbol` exposed it and
-  `textDocument/references` found its call site. Workspace-symbol results alone therefore cannot
-  replace document-symbol discovery for this query.
-- Two direct-process runs in that investigation completed their queries but failed while waiting
-  for LuaLS to exit, adding the configured 30-second timeout. The debug trace showed a successful
-  `shutdown` response followed by an `exit` notification. Bounded direct-child cleanup now makes
-  direct queries and lifecycle coverage reliable for this condition. LuaLS selects best-effort
-  `build-index` because it exposes no terminal signal proving workspace indexing is done.
+- In September 2026, LuaLS returned null for `workspace/symbol` on the local `normalize_timestamp` function in
+  `parley.nvim`. Document symbols exposed it and references found its call site. Use `references --open-all` for this case.
+- Two direct queries timed out waiting 30 seconds for LuaLS to exit after a successful `shutdown` response and `exit`
+  notification. Bounded direct-child cleanup covers this case. LuaLS uses best-effort `build-index` because it
+  exposes no terminal indexing signal.
+
+## luau-lsp
+
+- Luau LSP 1.71.0 advertised call hierarchy but `callers build_sample_order playground/luau --open-all` returned no matches.
+  The same fixture failed with the earlier document-first default. The CI logs do not establish which request lost the edge.
 
 ## rust-analyzer
 
@@ -576,14 +577,12 @@ See [Anonymous namespace source-file comparison](gotchas/clangd-source-anonymous
 - Objective-C name queries may fall back to `workspace/symbol` and return `.h` anchors that `--lang objc` cannot open: its filetype recognizes only `.m`.
   Keep the playground implementation protocol and file-scope type-definition data in `.m`; this fixture workaround does not add general header support.
   clangd 23.1.0 returned no type-definition matches for a file-scope `Order *` value; the fixture queries its `OrderItem` data instead.
-- `clangd` may start successfully without sending background-work progress notifications. Its
-  `build-index` data therefore selects best-effort completion. Keep normal symbol-query configs on
-  `wait-for-index: false` unless progress reporting is confirmed for the target `clangd` setup;
-  explicit symbol-query waits retain confirmed semantics.
-- `compile_commands.json` requires absolute working directories, which makes a committed database
-  stale when an E2E project is copied. Portable clangd fixtures should use `compile_flags.txt` or
-  generate the database after copying instead of committing checkout-specific paths or a relative
-  `directory` value.
+- clangd 23.1.0 returned 100 of 150 exact `process` matches twice for one open C++ file with 150 namespaces.
+  `documentSymbol` found all 150. With `--limit-results=0`, `workspace/symbol` returned all 150 plus `processOther`.
+  Exact filtering cannot recover truncated matches, and a nonempty result bypasses an empty-only fallback.
+- clangd can start without progress notifications. Keep best-effort `build-index` and `wait-for-index: false`
+  unless progress is confirmed. Explicit symbol-query waits still require confirmation.
+- For portable clangd fixtures, use `compile_flags.txt` or regenerate `compile_commands.json` with absolute paths after copying.
 - clangd 22.1.6 returned document symbols, definitions, references, and call hierarchy for the
   CUDA, Objective-C, and Objective-C++ playgrounds, but an immediate `workspace/symbol` query
   returned no matches. It also exposed no progress signal usable by `build-index`; its explicit
@@ -593,16 +592,9 @@ See [Anonymous namespace source-file comparison](gotchas/clangd-source-anonymous
   could pass while the full parallel suite fell back to an empty immediate `workspace/symbol`
   result. The fixture keeps relationship anchors in a scanned source file so the assertion does
   not depend on background-index timing.
-- A named references query can fail with `trying to get AST for non-added document` when
-  clangd returns a workspace-symbol location that the client queries without opening it.
-  lsp-cli can query server-returned locations without `didOpen` when the filetype has no
-  configured language ID for the selected filetype. In Arcadia, `references HttpClient .
-  --lang cpp` queried the C++ field `HttpClient` in `yt/yt/client/api/rpc_proxy/config.h`.
-  The filetype catalog classified `.h` as C, so the client sent the request without
-  `didOpen`; clangd rejected it immediately. Navigation now uses the protocol language
-  ID configured for an explicit `--lang` to open unmatched server-returned targets.
-  Use `references --at FILE:LINE:COLUMN` to disambiguate symbols that share a name.
-- `clangd` may expose diagnostics only through delayed `textDocument/publishDiagnostics` even when
-  it does send `$/progress`, and in some setups it does not advertise `diagnosticProvider` for
-  pull diagnostics at all. For `lsp-cli diag`, prefer pull diagnostics when the capability is
-  advertised, but keep a timeout-bounded push fallback for `clangd`-style behavior.
+- clangd rejected a references request for an unopened workspace-symbol location with `trying to get AST for non-added document`.
+  In Arcadia, `references HttpClient . --lang cpp` found a field in `yt/yt/client/api/rpc_proxy/config.h`, classified as C.
+  Navigation now uses the explicit language's protocol ID to open unmatched targets. Use `references --at FILE:LINE:COLUMN`
+  to disambiguate names.
+- clangd may only push delayed diagnostics and omit `diagnosticProvider`. Prefer pull diagnostics when advertised
+  and keep a timeout-bounded push fallback for `diag`.

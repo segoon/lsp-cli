@@ -348,10 +348,11 @@ fn render_json(
     fallback_server_name: &str,
     initialize: &InitializeResponse,
 ) -> String {
-    let (name, version) = initialize.server_info().map_or_else(
-        || (fallback_server_name, None),
-        |info| (info.name.as_str(), info.version.as_deref()),
-    );
+    let (name, version) = initialize
+        .server_info()
+        .map_or((fallback_server_name, None), |info| {
+            (info.name.as_str(), info.version.as_deref())
+        });
     json!({
         "server": {
             "command": command,

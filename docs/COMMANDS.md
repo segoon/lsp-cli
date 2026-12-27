@@ -41,9 +41,7 @@ Commands:
 
 Options:
   -h, --help  Print help
-```
 
-```text
 $ lsp-cli daemon --help
 Start a background daemon for the selected workspace and server
 
@@ -61,9 +59,7 @@ Options:
       --no-debug          Disable verbose debug logs.
       --idle-timeout <T>  Shut the daemon down after this much idle time.
   -h, --help              Print help
-```
 
-```text
 $ lsp-cli stop --help
 Stop the matching background daemon (same cmdline and cwd)
 
@@ -78,9 +74,7 @@ Options:
       --debug        Print verbose debug logs to stderr.
       --no-debug     Disable verbose debug logs.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli stop-all --help
 Stop every active lsp-cli daemon (any cmdline, any cwd)
 
@@ -90,9 +84,7 @@ Options:
       --debug     Print verbose debug logs to stderr.
       --no-debug  Disable verbose debug logs.
   -h, --help      Print help
-```
 
-```text
 $ lsp-cli languages --help
 List known languages
 
@@ -100,9 +92,7 @@ Usage: lsp-cli languages
 
 Options:
   -h, --help  Print help
-```
 
-```text
 $ lsp-cli servers --help
 List known LSP servers
 
@@ -111,9 +101,7 @@ Usage: lsp-cli servers [OPTIONS]
 Options:
       --lang <LANG>  List servers configured for this language only.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli server-capabilities --help
 Show the selected server's advertised capabilities
 
@@ -135,9 +123,7 @@ Options:
       --no-json      Print human-readable output instead of JSON.
       --timeout <T>  Per-request LSP timeout. Plain numbers are seconds; values ending in `ms` are milliseconds.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli detect --help
 Detect runnable language servers for a path
 
@@ -158,9 +144,7 @@ Options:
       --debug        Print verbose debug logs to stderr.
       --no-debug     Disable verbose debug logs.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli diagnostics --help
 Print workspace diagnostics
 
@@ -185,9 +169,7 @@ Options:
       --no-detach           Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches  Print only file paths that contain matches.
   -h, --help                Print help
-```
 
-```text
 $ lsp-cli format --help
 Format a file
 
@@ -211,9 +193,7 @@ Options:
       --check        Exit with an error if formatting would change the file.
       --stdout       Write the formatted file to stdout instead of modifying it.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli cat --help
 Print a file with LSP highlighting in terminals; honor NO_COLOR
 
@@ -233,9 +213,7 @@ Options:
       --no-debug     Disable verbose debug logs.
       --timeout <T>  Per-request LSP timeout. Plain numbers are seconds; values ending in `ms` are milliseconds.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli grep --help
 Search workspace symbols (regex syntax is server-dependent)
 
@@ -261,9 +239,7 @@ Options:
       --no-detach           Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches  Print only file paths that contain matches.
   -h, --help                Print help
-```
 
-```text
 $ lsp-cli list-symbols --help
 List symbols from a file or workspace
 
@@ -287,9 +263,7 @@ Options:
       --timeout <T>     Per-request LSP timeout. Plain numbers are seconds; values ending in `ms` are milliseconds.
       --limit <N>       Maximum number of results to print. Mainly usable for code agents.
   -h, --help            Print help
-```
 
-```text
 $ lsp-cli list-functions --help
 List functions, methods, constructors, and operators
 
@@ -314,9 +288,7 @@ Options:
       --no-detach           Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches  Print only file paths that contain matches.
   -h, --help                Print help
-```
 
-```text
 $ lsp-cli list-files --help
 List files that match the selected workspace filters
 
@@ -336,20 +308,19 @@ Options:
       --timeout <T>     Per-request LSP timeout. Plain numbers are seconds; values ending in `ms` are milliseconds.
       --limit <N>       Maximum number of results to print. Mainly usable for code agents.
   -h, --help            Print help
-```
 
-```text
 $ lsp-cli references --help
 Find references by symbol name or source position
 
 Usage: lsp-cli references [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -365,20 +336,19 @@ Options:
       --no-detach              Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches     Print only file paths that contain matches.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli callers --help
 Find callers by symbol name or source position
 
 Usage: lsp-cli callers [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -394,20 +364,19 @@ Options:
       --no-detach              Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches     Print only file paths that contain matches.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli callees --help
 Find callees by symbol name or source position
 
 Usage: lsp-cli callees [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -423,20 +392,19 @@ Options:
       --no-detach              Talk to the server in this process instead of using a background daemon.
   -l, --files-with-matches     Print only file paths that contain matches.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli definition --help
 Find definitions by symbol name or source position
 
 Usage: lsp-cli definition [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -453,20 +421,19 @@ Options:
   -l, --files-with-matches     Print only file paths that contain matches.
       --full                   Include full source text for each match in output.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli declaration --help
 Find declarations by symbol name or source position
 
 Usage: lsp-cli declaration [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -483,20 +450,19 @@ Options:
   -l, --files-with-matches     Print only file paths that contain matches.
       --full                   Include full source text for each match in output.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli implementation --help
 Find implementations by symbol name or source position
 
 Usage: lsp-cli implementation [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -513,20 +479,19 @@ Options:
   -l, --files-with-matches     Print only file paths that contain matches.
       --full                   Include full source text for each match in output.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli type-definition --help
 Find type definitions by symbol name or source position
 
 Usage: lsp-cli type-definition [OPTIONS] [NAME] [DIRECTORY]
 
 Arguments:
-  [NAME]       Symbol name to discover, or exact text expected at the first character of --at.
+  [NAME]       Symbol name to search in the workspace index by default, or exact text expected at the first character of --at.
   [DIRECTORY]  Directory to search by name; defaults to the current directory.
 
 Options:
       --at <FILE:LINE:COLUMN>  Query this source position using one-based Unicode character coordinates; infer the workspace from FILE.
+      --open-all               Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects.
       --lang <LANG>            Select this language.
       --lsp <LSP>              Use a specific configured LSP server.
       --wait-for-index         Wait for background indexing before sending the workspace query.
@@ -543,9 +508,7 @@ Options:
   -l, --files-with-matches     Print only file paths that contain matches.
       --full                   Include full source text for each match in output.
   -h, --help                   Print help
-```
 
-```text
 $ lsp-cli build-index --help
 Wait for confirmed or configured best-effort workspace indexing
 
@@ -565,9 +528,7 @@ Options:
       --no-debug     Disable verbose debug logs.
       --timeout <T>  Per-request LSP timeout. Plain numbers are seconds; values ending in `ms` are milliseconds.
   -h, --help         Print help
-```
 
-```text
 $ lsp-cli update --help
 Force update langages/servers database
 
@@ -575,9 +536,7 @@ Usage: lsp-cli update
 
 Options:
   -h, --help  Print help
-```
 
-```text
 $ lsp-cli completion --help
 Generate a shell completion script, write it to stdout
 
@@ -588,9 +547,7 @@ Arguments:
 
 Options:
   -h, --help  Print help
-```
 
-```text
 $ lsp-cli agent-skill --help
 Generate a generic Markdown skill file for code agents
 
@@ -598,9 +555,7 @@ Usage: lsp-cli agent-skill
 
 Options:
   -h, --help  Print help
-```
 
-```text
 $ lsp-cli run --help
 Replace lsp-cli with the selected language server process
 

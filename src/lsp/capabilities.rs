@@ -32,8 +32,12 @@ impl InitializeResponse {
     }
 }
 
+pub fn workspace_symbol_supported(initialize: &InitializeResponse) -> bool {
+    supports(initialize.capability(&["workspaceSymbolProvider"]))
+}
+
 pub fn ensure_workspace_symbol_support(initialize: &InitializeResponse) -> Result<()> {
-    if !supports(initialize.capability(&["workspaceSymbolProvider"])) {
+    if !workspace_symbol_supported(initialize) {
         return Err(Error::lsp(
             "selected LSP server does not support workspace/symbol",
         ));

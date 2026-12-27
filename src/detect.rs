@@ -1,4 +1,4 @@
-use std::collections::BTreeSet;
+use std::collections::{BTreeMap, BTreeSet};
 use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
@@ -9,6 +9,19 @@ use crate::config::{FiletypeConfig, FiletypePath};
 pub struct DetectionResult {
     pub filetypes: BTreeSet<String>,
     pub filenames: BTreeSet<String>,
+    // Server selection happens after detection. Keep just the first path per type
+    // so priming a cold index does not require another full directory walk.
+    pub(crate) first_files: BTreeMap<String, PathBuf>,
+}
+
+impl DetectionResult {
+    pub fn first_matching_file(&self, allowed: &BTreeSet<String>) -> Option<&Path> {
+        allowed
+            .iter()
+            .filter_map(|id| self.first_files.get(id))
+            .min()
+            .map(PathBuf::as_path)
+    }
 }
 
 pub fn detect_workspace(path: &Path, filetypes: &[FiletypeConfig]) -> io::Result<DetectionResult> {
@@ -95,11 +108,17 @@ fn detect_file(path: &Path, filetypes: &[FiletypeConfig], detection: &mut Detect
         None => return,
     };
 
-    detection.filenames.insert(file_name.clone());
-
-    detection
-        .filetypes
-        .extend(matching_filetypes(path, filetypes));
+    detection.filenames.insert(file_name);
+    for id in matching_filetypes(path, filetypes) {
+        if detection
+            .first_files
+            .get(&id)
+            .is_none_or(|first| path < first.as_path())
+        {
+            detection.first_files.insert(id.clone(), path.to_path_buf());
+        }
+        detection.filetypes.insert(id);
+    }
 }
 
 fn file_matches(
@@ -129,7 +148,7 @@ fn path_error_fn(path: &Path) -> impl FnOnce(io::Error) -> io::Error + '_ {
 
 #[cfg(test)]
 mod tests {
-    use super::{DetectionResult, detect_workspace, matching_files};
+    use super::{detect_workspace, matching_files};
     use crate::config::FiletypeConfig;
     use crate::test_support::TestDir;
     use regex::Regex;
@@ -178,12 +197,10 @@ mod tests {
         let detection = detect_workspace(dir.path(), &[filetype("alpha", &["foo"], &[])])
             .expect("scan should succeed");
 
+        assert_eq!(detection.filetypes, BTreeSet::from(["alpha".to_string()]));
         assert_eq!(
-            detection,
-            DetectionResult {
-                filetypes: BTreeSet::from(["alpha".to_string()]),
-                filenames: BTreeSet::from(["main.foo".to_string()]),
-            }
+            detection.filenames,
+            BTreeSet::from(["main.foo".to_string()])
         );
     }
 
@@ -298,16 +315,25 @@ mod tests {
         write_file(&dir, "src/lib.bar");
         write_file(&dir, "README.md");
 
-        let matches = matching_files(
-            dir.path(),
-            &[
-                filetype("alpha", &["foo"], &[]),
-                filetype("beta", &["bar"], &[]),
-            ],
-            &BTreeSet::from(["alpha".to_string()]),
-        )
-        .expect("matching files should succeed");
-
-        assert_eq!(matches, vec![dir.path().join("src/main.foo")]);
+        write_file(&dir, "src/other.foo");
+        let types = [
+            filetype("alpha", &["foo"], &[]),
+            filetype("beta", &["bar"], &[]),
+        ];
+        let allowed = BTreeSet::from(["alpha".to_string()]);
+        let matches = matching_files(dir.path(), &types, &allowed).expect("matching files");
+        assert_eq!(
+            matches,
+            vec![
+                dir.path().join("src/main.foo"),
+                dir.path().join("src/other.foo")
+            ]
+        );
+        let detection = detect_workspace(dir.path(), &types).expect("detection");
+        assert_eq!(
+            detection.first_matching_file(&allowed),
+            Some(matches[0].as_path())
+        );
+        assert_eq!(detection.first_matching_file(&BTreeSet::new()), None);
     }
 }

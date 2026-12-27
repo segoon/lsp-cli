@@ -297,6 +297,7 @@ pub(crate) fn suggested_language(
 
 pub(crate) fn detection_result(filetypes: &[&str], filenames: &[&str]) -> DetectionResult {
     DetectionResult {
+        first_files: std::collections::BTreeMap::new(),
         filetypes: filetypes
             .iter()
             .map(|filetype| (*filetype).to_string())

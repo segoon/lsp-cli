@@ -287,6 +287,9 @@ pair-specific E2E behavior.
 The query runner obtains raw initialized capabilities through `server-capabilities --json`, then
 executes every LSP query command. Advertised capabilities require a successful semantic response;
 missing capabilities require the command's user-facing unsupported error.
+Name-based navigation fixtures include local symbols, so they use `--open-all` when the
+server supports document symbols. The mock suite exercises indexed discovery for all seven
+commands, including a server that requires one document to be opened first.
 
 Servers that are useful but do not fit the shared semantic-query profile declare server-level
 capability coverage:

@@ -251,9 +251,9 @@ impl RawListFunctionsArgs {
 
 impl RawNavigationArgs {
     fn resolve(self, defaults: &CliConfig) -> Result<NavigationArgs> {
-        let target = crate::navigation::NavigationTarget::new(self.name, self.at)?;
+        let target = crate::navigation::NavigationTarget::new(self.name, self.at, self.open_all)?;
         let directory = match &target {
-            crate::navigation::NavigationTarget::Name(_) => {
+            crate::navigation::NavigationTarget::Name { .. } => {
                 self.directory.unwrap_or_else(|| ".".into())
             }
             crate::navigation::NavigationTarget::Position { location, .. } => location.path.clone(),

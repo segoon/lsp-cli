@@ -504,15 +504,16 @@ See [OmniSharp notes](gotchas/dotnet.md#omnisharp).
   identical reference matches. Traces showed zero diagnostic notifications in the disabled
   case. This is a server-specific experimental control, not a recommendation to silently
   disable diagnostics for normal commands or shared sessions.
-- In a September 2026 investigation against `parley.nvim`, `workspace/symbol` returned null for
-  the local function `normalize_timestamp`, while `textDocument/documentSymbol` exposed it and
-  `textDocument/references` found its call site. Workspace-symbol results alone therefore cannot
-  replace document-symbol discovery for this query.
-- Two direct-process runs in that investigation completed their queries but failed while waiting
-  for LuaLS to exit, adding the configured 30-second timeout. The debug trace showed a successful
-  `shutdown` response followed by an `exit` notification. Bounded direct-child cleanup now makes
-  direct queries and lifecycle coverage reliable for this condition. LuaLS selects best-effort
-  `build-index` because it exposes no terminal signal proving workspace indexing is done.
+- In September 2026, LuaLS returned null for `workspace/symbol` on the local `normalize_timestamp` function in
+  `parley.nvim`. Document symbols exposed it and references found its call site. Use `references --open-all` for this case.
+- Two direct queries timed out waiting 30 seconds for LuaLS to exit after a successful `shutdown` response and `exit`
+  notification. Bounded direct-child cleanup covers this case. LuaLS uses best-effort `build-index` because it
+  exposes no terminal indexing signal.
+
+## luau-lsp
+
+- Luau LSP 1.71.0 advertised call hierarchy but `callers build_sample_order playground/luau --open-all` returned no matches.
+  The same fixture failed with the earlier document-first default. The CI logs do not establish which request lost the edge.
 
 ## rust-analyzer
 
@@ -581,8 +582,7 @@ See [Anonymous namespace source-file comparison](gotchas/clangd-source-anonymous
   Exact filtering cannot recover truncated matches, and a nonempty result bypasses an empty-only fallback.
 - clangd can start without progress notifications. Keep best-effort `build-index` and `wait-for-index: false`
   unless progress is confirmed. Explicit symbol-query waits still require confirmation.
-- Absolute working directories in `compile_commands.json` go stale when fixtures move. Use `compile_flags.txt`
-  or generate the database after copying the project.
+- For portable clangd fixtures, use `compile_flags.txt` or regenerate `compile_commands.json` with absolute paths after copying.
 - clangd 22.1.6 returned document symbols, definitions, references, and call hierarchy for the
   CUDA, Objective-C, and Objective-C++ playgrounds, but an immediate `workspace/symbol` query
   returned no matches. It also exposed no progress signal usable by `build-index`; its explicit

@@ -1,6 +1,6 @@
 use super::{lsp_workspace_query, parse};
 use crate::cli::{Command, NavigationArgs};
-use crate::navigation::NavigationTarget;
+use crate::navigation::{NavigationTarget, SymbolDiscovery};
 
 const COMMANDS: [&str; 7] = [
     "definition",
@@ -34,10 +34,26 @@ fn navigation_commands_share_three_target_forms_and_defaults() {
                 invocation.push(directory);
             }
             let args = navigation(&invocation);
-            assert_eq!(args.target, NavigationTarget::Name("Target".into()));
+            assert_eq!(
+                args.target,
+                NavigationTarget::Name {
+                    name: "Target".into(),
+                    discovery: SymbolDiscovery::Workspace
+                }
+            );
             assert_eq!(args.query, lsp_workspace_query(directory.unwrap_or(".")));
             assert!(!args.full);
         }
+        assert!(matches!(
+            navigation(&[command, "Target", "--open-all", "--wait-for-index"]).target,
+            NavigationTarget::Name {
+                discovery: SymbolDiscovery::OpenAll,
+                ..
+            }
+        ));
+        parse(&[command, "--open-all"]).expect_err("missing name");
+        parse(&[command, "--open-all", "--at", "a.rs:1:1", "Target"])
+            .expect_err("conflicting discovery");
         for name in [None, Some("Target")] {
             let mut invocation = vec![command, "--at", "src/a:b.rs:2:3"];
             if let Some(name) = name {
@@ -59,7 +75,10 @@ fn navigation_commands_share_three_target_forms_and_defaults() {
     }
     assert_eq!(
         navigation(&["ref", "Target"]).target,
-        NavigationTarget::Name("Target".into())
+        NavigationTarget::Name {
+            name: "Target".into(),
+            discovery: SymbolDiscovery::Workspace
+        }
     );
 }
 

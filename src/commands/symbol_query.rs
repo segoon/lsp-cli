@@ -7,8 +7,9 @@ use crate::lsp::{
     LspClient, SourceCache, SymbolMatch, document_symbol_matches_from_response,
     document_symbol_supported, function_matches_from_document_response, is_function_symbol_kind,
     should_skip_document_symbol_error, symbol_full_content_from_document_response,
-    symbol_matches_from_response,
+    symbol_matches_from_response, workspace_symbol_supported,
 };
+use crate::navigation::SymbolDiscovery;
 use crate::suggest::SuggestedLanguage;
 use std::collections::{BTreeSet, HashSet};
 use std::path::{Path, PathBuf};
@@ -344,22 +345,30 @@ fn select_named_anchors(
     client: &mut LspClient,
     config: &ConfigStore,
     request: NamedAnchorRequest<'_>,
+    discovery: SymbolDiscovery,
 ) -> Result<Vec<SymbolMatch>> {
-    if document_symbol_supported(initialize) {
-        let document_anchors = exact_named_document_anchors(workspace, client, config, request)?;
-        if !document_anchors.is_empty() {
-            return Ok(document_anchors);
+    let workspace_anchors = match discovery {
+        SymbolDiscovery::Workspace => {
+            if !workspace_symbol_supported(initialize) && document_symbol_supported(initialize) {
+                return Err(Error::lsp(
+                    "The selected server cannot search workspace symbols. Use --open-all to search individual files.",
+                ));
+            }
+            workspace::indexed_matches(workspace, initialize, client, request.name)?
         }
-    }
-
-    let anchors = client.workspace_symbol(request.name).map_err(|error| {
-        Error::lsp(format!(
-            "failed to find matching symbols for {:?} with {}: {error}",
-            request.name, workspace.server.server
-        ))
-    })?;
-    let workspace_anchors = symbol_matches_from_response(&anchors)?;
-
+        SymbolDiscovery::OpenAll => {
+            ensure_document_symbol_support(initialize, &workspace.server.server, "--open-all")?;
+            let anchors = exact_named_document_anchors(workspace, client, config, request)?;
+            if !anchors.is_empty() || !workspace_symbol_supported(initialize) {
+                return Ok(anchors);
+            }
+            // All matching files are already open, so the fallback needs no priming.
+            let response = client.workspace_symbol(request.name).map_err(|error| {
+                error.with_prefix(format!("failed to query {}", workspace.server.server))
+            })?;
+            symbol_matches_from_response(&response)?
+        }
+    };
     Ok(if request.function_only {
         preferred_function_name_matches(workspace_anchors, request.name)
     } else {

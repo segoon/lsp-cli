@@ -175,10 +175,13 @@ impl QueryKind {
     }
 
     fn accepts_query_override(self) -> bool {
+        self == Self::Grep || self.is_navigation()
+    }
+
+    pub(crate) fn is_navigation(self) -> bool {
         matches!(
             self,
-            Self::Grep
-                | Self::References
+            Self::References
                 | Self::Callers
                 | Self::Callees
                 | Self::Definition

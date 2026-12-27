@@ -22,6 +22,11 @@ impl LspClient {
     where
         R: Request,
     {
+        let message = self.request_response::<R>(params)?;
+        response_result(R::METHOD, &message)
+    }
+
+    pub(super) fn request_response<R: Request>(&mut self, params: &R::Params) -> Result<Value> {
         if R::METHOD != Initialize::METHOD {
             self.drain_pending_server_requests()?;
         }
@@ -33,7 +38,7 @@ impl LspClient {
                 Ok(IncomingMessage::Message(message)) => {
                     if let Some(response_id) = response_id(&message) {
                         if response_id == id {
-                            return response_result(R::METHOD, &message);
+                            return Ok(message);
                         }
 
                         continue;

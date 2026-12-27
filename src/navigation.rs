@@ -103,9 +103,18 @@ impl SourceLocation {
     }
 }
 
+#[derive(Clone, Copy, Debug, Eq, PartialEq)]
+pub(crate) enum SymbolDiscovery {
+    Workspace,
+    OpenAll,
+}
+
 #[derive(Clone, Debug, Eq, PartialEq)]
 pub(crate) enum NavigationTarget {
-    Name(String),
+    Name {
+        name: String,
+        discovery: SymbolDiscovery,
+    },
     Position {
         location: SourceLocation,
         expected_name: Option<String>,
@@ -113,7 +122,7 @@ pub(crate) enum NavigationTarget {
 }
 
 impl NavigationTarget {
-    pub fn new(name: Option<String>, at: Option<SourceLocation>) -> Result<Self> {
+    pub fn new(name: Option<String>, at: Option<SourceLocation>, open_all: bool) -> Result<Self> {
         if name.as_deref() == Some("") {
             return Err(Error::invalid_input(
                 "symbol name or expected text must not be empty",
@@ -125,7 +134,12 @@ impl NavigationTarget {
                 expected_name: name,
             })
         } else if let Some(name) = name {
-            Ok(Self::Name(name))
+            let discovery = if open_all {
+                SymbolDiscovery::OpenAll
+            } else {
+                SymbolDiscovery::Workspace
+            };
+            Ok(Self::Name { name, discovery })
         } else {
             Err(Error::invalid_input(
                 "provide a symbol name or --at FILE:LINE:COLUMN",
@@ -135,7 +149,7 @@ impl NavigationTarget {
 
     pub fn label(&self) -> &str {
         match self {
-            Self::Name(name) => name,
+            Self::Name { name, .. } => name,
             Self::Position { location, .. } => location.input(),
         }
     }

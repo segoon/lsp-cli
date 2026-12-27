@@ -168,17 +168,7 @@ impl<'a> RealServerTest<'a> {
             return validate_exception(command, outcome, message, reason, &output);
         }
         output.ensure_success()?;
-        if matches!(
-            command,
-            QueryKind::Grep
-                | QueryKind::References
-                | QueryKind::Callers
-                | QueryKind::Callees
-                | QueryKind::Definition
-                | QueryKind::Declaration
-                | QueryKind::Implementation
-                | QueryKind::TypeDefinition
-        ) {
+        if command == QueryKind::Grep || command.is_navigation() {
             return self.retry_symbol_query_if_empty(context, server, command, deadline, output);
         }
         self.validate_success(command, context, &output)
@@ -219,6 +209,10 @@ impl<'a> RealServerTest<'a> {
             self.case.query_for(command),
             self.case.format_file(),
         );
+        // The semantic fixtures include local names absent from some workspace indexes.
+        if command.is_navigation() && self.case.supports(QueryKind::ListSymbols) {
+            args.push("--open-all".into());
+        }
         args.extend([
             "--lang".to_string(),
             self.case.language().to_string(),

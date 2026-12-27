@@ -136,7 +136,7 @@ The Lua playground instead exercises discovery of the local `normalize_timestamp
 may be absent from LuaLS workspace-symbol results:
 
 ```sh
-cargo run -- references normalize_timestamp playground/lua --lsp lua-language-server --detach
+cargo run -- references normalize_timestamp playground/lua --open-all --lsp lua-language-server --detach
 ```
 
 Compare runs with `max-requests-in-flight: 1` and `max-requests-in-flight: 20` in `lsp-cli.yaml`.

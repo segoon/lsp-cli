@@ -4,6 +4,7 @@ import argparse
 import os
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -55,7 +56,11 @@ def run_cargo_build(root: Path) -> None:
 
 
 def run_command(root: Path, command: list[str]) -> subprocess.CompletedProcess[str]:
-    return subprocess.run(command, cwd=root, capture_output=True, text=True)
+    # Local configuration and log-size warnings must not enter the published help.
+    with tempfile.TemporaryDirectory() as home:
+        return subprocess.run(
+            command, cwd=root, capture_output=True, text=True, env={**os.environ, "HOME": home}
+        )
 
 
 def run_commands_subcommand(root: Path, binary: Path) -> list[str]:
@@ -95,7 +100,7 @@ def choose_help_output(result: subprocess.CompletedProcess[str]) -> str | None:
 
 
 def render_block(command: str, output: str) -> str:
-    return f"```text\n$ {command}\n{output}\n```"
+    return f"$ {command}\n{output}"
 
 
 def render_generated_section(root: Path, binary: Path) -> str:
@@ -109,7 +114,7 @@ def render_generated_section(root: Path, binary: Path) -> str:
                 capture_help(root, binary, [command]),
             )
         )
-    return "\n\n".join(blocks)
+    return "```text\n" + "\n\n".join(blocks) + "\n```"
 
 
 def replace_generated_section(document: str, generated: str) -> str:

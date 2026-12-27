@@ -330,7 +330,7 @@ pub(crate) struct RawNavigationArgs {
     #[arg(
         value_name = "NAME",
         required_unless_present = "at",
-        help = "Symbol name to discover, or exact text expected at the first character of --at."
+        help = "Symbol name to search in the workspace index by default, or exact text expected at the first character of --at."
     )]
     pub(crate) name: Option<String>,
     #[arg(value_name = "DIRECTORY", value_hint = ValueHint::DirPath, conflicts_with = "at",
@@ -342,6 +342,12 @@ pub(crate) struct RawNavigationArgs {
         help = "Query this source position using one-based Unicode character coordinates; infer the workspace from FILE."
     )]
     pub(crate) at: Option<crate::navigation::SourceLocation>,
+    #[arg(
+        long,
+        conflicts_with = "at",
+        help = "Open all matching source files and search their document symbols. This can find names omitted by the workspace index but may be slow in large projects."
+    )]
+    pub(crate) open_all: bool,
     #[command(flatten)]
     pub(crate) options: RawWorkspaceOptions,
     #[command(flatten)]

@@ -7,7 +7,7 @@ use lsp_types::request::{
     CallHierarchyIncomingCalls, CallHierarchyOutgoingCalls, CallHierarchyPrepare,
     DocumentDiagnosticRequest, DocumentSymbolRequest, Formatting, GotoDeclaration,
     GotoDeclarationParams, GotoDefinition, GotoImplementation, GotoTypeDefinition, Initialize,
-    References, WorkspaceSymbolRequest,
+    References, Request, WorkspaceSymbolRequest,
 };
 use lsp_types::{
     CallHierarchyIncomingCallsParams, CallHierarchyItem, CallHierarchyOutgoingCallsParams,
@@ -145,11 +145,31 @@ impl LspClient {
     }
 
     pub fn workspace_symbol(&mut self, pattern: &str) -> Result<Value> {
+        let response = self.workspace_symbol_response(pattern)?;
+        super::rpc::response_result(WorkspaceSymbolRequest::METHOD, &response)
+    }
+
+    pub fn initial_workspace_symbol(&mut self, pattern: &str) -> Result<Value> {
+        let response = self.workspace_symbol_response(pattern)?;
+        // Some servers have no project until didOpen. Only startup errors should
+        // trigger document priming, so transport and other query failures propagate.
+        if let Some(error) = response.get("error")
+            && (error["code"].as_i64() == Some(lsp_types::error_codes::SERVER_NOT_INITIALIZED)
+                || error["message"]
+                    .as_str()
+                    .is_some_and(|message| message.contains("No Project")))
+        {
+            return Ok(Value::Null);
+        }
+        super::rpc::response_result(WorkspaceSymbolRequest::METHOD, &response)
+    }
+
+    fn workspace_symbol_response(&mut self, pattern: &str) -> Result<Value> {
         let params = WorkspaceSymbolParams {
             query: pattern.to_string(),
             ..Default::default()
         };
-        self.send_request::<WorkspaceSymbolRequest>(&params)
+        self.request_response::<WorkspaceSymbolRequest>(&params)
     }
 
     pub fn document_symbol(&mut self, uri: &str) -> Result<Value> {

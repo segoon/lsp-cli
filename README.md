@@ -105,14 +105,19 @@ The seven navigation commands (`definition`, `declaration`, `type-definition`, `
 
 ```sh
 lsp-cli definition format_order path/to/project
+lsp-cli definition format_order path/to/project --open-all
 lsp-cli definition --at src/main.rs:42:17
 lsp-cli definition --at src/main.rs:42:17 format_order
 ```
 
-Name queries search the current directory when no directory is supplied. Position queries infer
-the language and workspace from the file; `--lang` and `--lsp` still override server selection.
-Relative file paths are relative to the current directory. A directory argument is only accepted
-for name queries.
+Name queries now search the server's workspace index by default (directory defaults to `.`).
+The index may omit local symbols, unindexed files or results beyond a server limit.
+Use `--open-all` to restore the previous search through every matching file's document symbols.
+This can be slow. If no exact match is found, the workspace index is queried when available.
+An indexed search may open one file to help the server start, then retry. It never switches
+to a full scan automatically. Use `--wait-for-index` independently with either search mode.
+`--at` infers the workspace and language from the file and excludes a directory or `--open-all`.
+`--lang` and `--lsp` still override selection. Relative paths start in the current directory.
 
 With both `--at` and a name, the exact, case-sensitive text must start at that position or the
 command fails before starting a server. This is a literal prefix assertion: `foo` also matches
@@ -141,7 +146,7 @@ Search for symbols across a workspace:
 lsp-cli grep MySymbol path/to/project
 ```
 
-Find definitions, declarations, implementations, type definitions, and references by symbol name:
+Navigate by symbol name or find callers and callees by function name:
 
 ```sh
 lsp-cli definition MySymbol path/to/project
@@ -149,11 +154,6 @@ lsp-cli declaration MySymbol path/to/project
 lsp-cli implementation MySymbol path/to/project
 lsp-cli type-definition MySymbol path/to/project
 lsp-cli references MySymbol path/to/project
-```
-
-Find callers and callees by function name:
-
-```sh
 lsp-cli callers format_order path/to/project
 lsp-cli callees format_order path/to/project
 ```
@@ -208,7 +208,7 @@ You may start an LSP server in background to reuse it later:
 lsp-cli daemon playground/python
 
 # reuse the existing background daemon, do not spawn a new one
-lsp-cli references playground/python
+lsp-cli references MySymbol playground/python
 
 # stop a specific daemon
 lsp-cli stop playground/python
@@ -301,9 +301,7 @@ debug: false
 # - 100ms means 0.1 seconds
 timeout: "10"
 
-# Maximum outstanding document-symbol requests while finding a symbol by name
-# (references, definition, declaration, implementation, type-definition, callers,
-# and callees). Default: 20.
+# Maximum outstanding document-symbol requests during --open-all discovery (default 20).
 # Use 1 for sequential requests or a smaller value to reduce server load.
 max-requests-in-flight: 20
 # A file-symbol timeout fails the query instead of returning incomplete results.

@@ -70,18 +70,20 @@ pub(in crate::commands) fn run_navigation(
     config: &ConfigStore,
 ) -> Result<String> {
     // Validate the assertion before installing or starting any server.
-    let position = match &args.target {
+    let source = match &args.target {
         NavigationTarget::Position {
             location,
             expected_name,
-        } => Some(QueryAnchor {
+        } => super::named::AnchorSource::Position(QueryAnchor {
             path: location.path.clone(),
             position: location.resolve(expected_name.as_deref())?,
             name: expected_name.clone(),
             kind: None,
             origin: QueryOrigin::User,
         }),
-        NavigationTarget::Name(_) => None,
+        NavigationTarget::Name { discovery, .. } => {
+            super::named::AnchorSource::Discover(*discovery)
+        }
     };
     let query = &args.query.query;
     let (workspace, matches) = with_initialized_client(
@@ -105,7 +107,7 @@ pub(in crate::commands) fn run_navigation(
                     name: args.target.label(),
                     kind,
                     include_full_content: args.full,
-                    position: position.as_ref(),
+                    source: &source,
                 },
             ),
             NavigationKind::Calls(direction) => collect_call_hierarchy_matches(
@@ -117,7 +119,7 @@ pub(in crate::commands) fn run_navigation(
                     directory: &query.directory,
                     name: args.target.label(),
                     direction,
-                    position: position.as_ref(),
+                    source: &source,
                 },
             ),
         },
